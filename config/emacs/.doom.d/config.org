@@ -334,13 +334,56 @@ centering, alignment, padding, and the `+dashboard-banner' face."
 
 
 #+begin_src emacs-lisp :tangle yes
-; TODO I really don't have a handle on the autocomplete stuff...
-
 (after! corfu
-  (setq corfu-auto nil)
-  )
 
-(map! :i "C-SPC" #'completion-at-point)
+  (setq corfu-auto nil
+        corfu-auto-delay 0.2
+        corfu-auto-prefix 2
+        corfu-preselect 'prompt
+        corfu-cycle t
+        corfu-quit-no-match 'separator
+        corfu-quit-at-boundary nil
+        )
+
+    ;;; This turns auto mode on for all of the code related buffers
+    (add-hook! 'corfu-mode-hook
+        (defun +corfu-auto-in-code-h ()
+        "Auto-popup in code, manual everywhere else."
+        (setq-local corfu-auto
+                    (derived-mode-p 'prog-mode 'conf-mode))))
+
+
+    (add-to-list 'corfu-continue-commands
+                 #'+corfu/move-to-minibuffer)
+
+    ;; Otherwise, org mode overwrites it with an annoying Go to end of line function
+    (general-define-key
+      :states 'insert
+      :keymaps 'override
+      "C-l" #'completion-at-point)
+
+    (map!
+        :i "C-l"     #'completion-at-point
+        :i "C-SPC"   #'completion-at-point
+        :map corfu-map
+        :i "C-j"     #'corfu-next
+        :i "C-k"     #'corfu-previous
+
+        :i "C-l"     #'corfu-complete
+        :i "TAB"     #'corfu-complete
+        :i [tab]     #'corfu-complete
+        :i "RET"     nil
+        :i [return]  nil
+
+        :i "C-g"     #'corfu-quit
+        :i "C-h"     #'corfu-reset
+        :i "C-c"     #'+corfu/move-to-minibuffer
+        :i [escape]  #'evil-collection-corfu-quit-and-escape
+
+        :i "C-s"     #'corfu-insert-separator
+        :i "C-d"     #'corfu-info-documentation
+        :i "C-."     #'corfu-info-location)
+    )
 
 #+end_src
 
